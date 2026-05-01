@@ -1,0 +1,8 @@
+compressed_output/
+__pycache__/
+.DS_Store
+*.pyc
+*.pyo
+*.pyd
+.env
+.venv/
