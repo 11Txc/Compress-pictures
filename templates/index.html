@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>图片压缩工具 | 公众号专用</title>
+    <title>图片工具盒 | 公众号素材处理</title>
     <style>
         * {
             margin: 0;
@@ -13,205 +13,95 @@
         }
         body {
             background-color: #f5f7fa;
-            padding: 40px 20px;
-            max-width: 800px;
+            padding: 60px 20px;
+            max-width: 1000px;
             margin: 0 auto;
         }
-        .container {
+        .header {
+            text-align: center;
+            margin-bottom: 60px;
+        }
+        h1 {
+            color: #333;
+            font-size: 36px;
+            margin-bottom: 12px;
+        }
+        .subtitle {
+            color: #666;
+            font-size: 16px;
+        }
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+        }
+        .tool-card {
             background: white;
             border-radius: 12px;
             box-shadow: 0 2px 12px rgba(0,0,0,0.08);
             padding: 40px;
-        }
-        h1 {
-            color: #333;
-            text-align: center;
-            margin-bottom: 10px;
-            font-size: 28px;
-        }
-        .subtitle {
-            text-align: center;
-            color: #666;
-            margin-bottom: 40px;
-            font-size: 14px;
-        }
-        .upload-area {
-            border: 2px dashed #409eff;
-            border-radius: 8px;
-            padding: 60px 20px;
-            text-align: center;
-            margin-bottom: 30px;
             transition: all 0.3s;
             cursor: pointer;
+            text-decoration: none;
+            color: inherit;
         }
-        .upload-area:hover {
-            border-color: #67c23a;
-            background-color: #f0f9ff;
+        .tool-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.12);
         }
-        .upload-area input {
-            display: none;
-        }
-        .upload-icon {
-            font-size: 48px;
-            color: #409eff;
-            margin-bottom: 15px;
-        }
-        .upload-text {
-            font-size: 18px;
-            color: #333;
-            margin-bottom: 8px;
-        }
-        .upload-tip {
-            font-size: 14px;
-            color: #999;
-        }
-        .params {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
-            margin-bottom: 30px;
-        }
-        .param-item {
-            display: flex;
-            flex-direction: column;
-        }
-        label {
-            font-size: 14px;
-            color: #333;
-            margin-bottom: 8px;
-            font-weight: 500;
-        }
-        input[type="number"] {
-            padding: 12px;
-            border: 1px solid #dcdfe6;
-            border-radius: 6px;
-            font-size: 16px;
-        }
-        .submit-btn {
-            width: 100%;
-            padding: 16px;
-            background-color: #409eff;
-            color: white;
-            border: none;
-            border-radius: 6px;
-            font-size: 18px;
-            font-weight: 500;
-            cursor: pointer;
-            transition: background-color 0.3s;
-        }
-        .submit-btn:hover {
-            background-color: #66b1ff;
-        }
-        .submit-btn:active {
-            background-color: #337ecc;
-        }
-        .error {
-            background-color: #fef0f0;
-            color: #f56c6c;
-            padding: 12px;
-            border-radius: 6px;
+        .tool-icon {
+            font-size: 64px;
             margin-bottom: 20px;
-            text-align: center;
         }
-        .hint {
-            margin-top: 20px;
+        .tool-title {
+            font-size: 24px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 12px;
+        }
+        .tool-desc {
             font-size: 14px;
             color: #666;
             line-height: 1.6;
         }
+        .compress-card {
+            border-left: 4px solid #409eff;
+        }
+        .pixel-card {
+            border-left: 4px solid #f39c12;
+        }
+        .editor-card {
+            border-left: 4px solid #67c23a;
+        }
     </style>
 </head>
 <body>
-    <div class="container">
-        <h1>📸 图片批量压缩工具</h1>
-        <p class="subtitle">专为微信公众号排版优化 | 自动缩小尺寸 | 无损压缩质量</p>
-        
-        {% if error %}
-        <div class="error">{{ error }}</div>
-        {% endif %}
-        
-        {% if success %}
-        <div style="background-color: #f0f9ff; border: 1px solid #b3d8ff; border-radius: 8px; padding: 20px; margin-bottom: 20px;">
-            <div style="font-size: 20px; font-weight: 600; color: #333; margin-bottom: 12px;">✅ 压缩完成！</div>
-            <p style="color: #666; margin-bottom: 8px;">共成功压缩 {{ count }} 张图片</p>
-            <p style="color: #666; margin-bottom: 12px;">保存路径: <code style="background: #e6f2ff; padding: 2px 6px; border-radius: 4px;">{{ output_dir }}</code></p>
-            <table style="width: 100%; border-collapse: collapse; margin-top: 10px;">
-                <thead>
-                    <tr style="border-bottom: 1px solid #dcdfe6;">
-                        <th style="text-align: left; padding: 8px; font-size: 14px; color: #333;">文件名</th>
-                        <th style="text-align: right; padding: 8px; font-size: 14px; color: #333;">原大小(KB)</th>
-                        <th style="text-align: right; padding: 8px; font-size: 14px; color: #333;">压缩后(KB)</th>
-                        <th style="text-align: right; padding: 8px; font-size: 14px; color: #333;">压缩率</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for item in results %}
-                    <tr style="border-bottom: 1px solid #f0f0f0;">
-                        <td style="padding: 8px; font-size: 14px; color: #666;">{{ item.filename }}</td>
-                        <td style="padding: 8px; font-size: 14px; color: #666; text-align: right;">{{ item.original_size }}</td>
-                        <td style="padding: 8px; font-size: 14px; color: #666; text-align: right;">{{ item.compressed_size }}</td>
-                        <td style="padding: 8px; font-size: 14px; color: #67c23a; text-align: right;">{{ item.ratio }}%</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-        {% endif %}
-        
-        <form method="POST" enctype="multipart/form-data">
-            <label for="images">
-                <div class="upload-area">
-                    <div class="upload-icon">📁</div>
-                    <div class="upload-text">点击或拖拽图片到这里上传</div>
-                    <div class="upload-tip">支持JPG/PNG/WebP，可批量上传，最大单张100MB</div>
-                </div>
-            </label>
-            <input type="file" id="images" name="images" multiple accept="image/*" required>
-            
-            <div class="params">
-                <div class="param-item">
-                    <label for="quality">压缩质量 (0-100，推荐75-85)</label>
-                    <input type="number" id="quality" name="quality" value="80" min="0" max="100" required>
-                </div>
-                <div class="param-item">
-                    <label for="max_size">最大边长 (px，填0不限制，公众号推荐1920)</label>
-                    <input type="number" id="max_size" name="max_size" value="1920" min="0" max="10000" required>
-                </div>
-            </div>
-            
-            <button type="submit" class="submit-btn">开始压缩并下载</button>
-        </form>
-        
-        <div class="hint">
-            💡 使用提示：<br>
-            1. 单张图片压缩后直接下载原图，多张图片自动打包成ZIP文件<br>
-            2. PNG透明图片会自动转为无黑底的JPG格式<br>
-            3. 压缩后图片质量不会明显下降，体积可减少50%-80%
-        </div>
+    <div class="header">
+        <h1>🎨 图片工具盒</h1>
+        <p class="subtitle">专为微信公众号、社交平台素材处理打造</p>
     </div>
-
-    <script>
-        // 拖拽上传支持
-        const uploadArea = document.querySelector('.upload-area');
-        const fileInput = document.getElementById('images');
-        
-        uploadArea.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            uploadArea.style.borderColor = '#67c23a';
-            uploadArea.style.backgroundColor = '#f0f9ff';
-        });
-        
-        uploadArea.addEventListener('dragleave', () => {
-            uploadArea.style.borderColor = '#409eff';
-            uploadArea.style.backgroundColor = 'transparent';
-        });
-        
-        uploadArea.addEventListener('drop', (e) => {
-            e.preventDefault();
-            uploadArea.style.borderColor = '#409eff';
-            uploadArea.style.backgroundColor = 'transparent';
-            fileInput.files = e.dataTransfer.files;
-        });
-    </script>
+    <div class="tools-grid">
+        <a href="/compress" class="tool-card compress-card">
+            <div class="tool-icon">🗜️</div>
+            <div class="tool-title">图片批量压缩</div>
+            <div class="tool-desc">
+                支持批量上传压缩，自定义压缩质量，自动缩小到公众号推荐尺寸，体积减少50%-80%，质量几乎无损失，压缩后图片自动保存到本地文件夹。
+            </div>
+        </a>
+        <a href="/pixel-art" class="tool-card pixel-card">
+            <div class="tool-icon">🎮</div>
+            <div class="tool-title">像素图生成</div>
+            <div class="tool-desc">
+                上传普通图片一键生成复古像素风格图片，可自定义像素块大小、颜色数量，生成像素头像、像素风格配图，适合公众号趣味内容。
+            </div>
+        </a>
+        <a href="/editor" class="tool-card editor-card">
+            <div class="tool-icon">✏️</div>
+            <div class="tool-title">实时图片编辑器</div>
+            <div class="tool-desc">
+                上传图片后实时调整参数，所见即所得，支持实时像素化、亮度/对比度调整、压缩预览，调整完成直接导出，无需等待后端处理。
+            </div>
+        </a>
+    </div>
 </body>
 </html>

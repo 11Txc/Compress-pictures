@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图片压缩工具 | 实时预览</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        body {
+            background-color: #f5f7fa;
+            padding: 20px;
+        }
+        .nav {
+            margin-bottom: 20px;
+        }
+        .nav a {
+            color: #409eff;
+            text-decoration: none;
+            font-size: 14px;
+        }
+        .nav a:hover {
+            text-decoration: underline;
+        }
+        .container {
+            display: grid;
+            grid-template-columns: 400px 1fr;
+            gap: 30px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .left-panel {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            padding: 30px;
+            height: fit-content;
+        }
+        .right-panel {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            padding: 30px;
+            min-height: 600px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h1 {
+            color: #333;
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+        .upload-area {
+            border: 2px dashed #409eff;
+            border-radius: 8px;
+            padding: 40px 20px;
+            text-align: center;
+            margin-bottom: 30px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        .upload-area:hover {
+            border-color: #66b1ff;
+            background-color: #f0f9ff;
+        }
+        .upload-area input {
+            display: none;
+        }
+        .upload-icon {
+            font-size: 48px;
+            color: #409eff;
+            margin-bottom: 15px;
+        }
+        .upload-text {
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 8px;
+        }
+        .upload-tip {
+            font-size: 14px;
+            color: #999;
+        }
+        .param-item {
+            margin-bottom: 25px;
+        }
+        label {
+            display: block;
+            font-size: 14px;
+            color: #333;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        .param-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        input[type="range"] {
+            flex: 1;
+            height: 6px;
+            border-radius: 3px;
+            background: #e6e6e6;
+            outline: none;
+        }
+        .param-value {
+            width: 50px;
+            text-align: right;
+            font-size: 14px;
+            color: #409eff;
+            font-weight: 600;
+        }
+        .size-info {
+            background: #f0f9ff;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        .size-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+        .size-row:last-child {
+            margin-bottom: 0;
+            padding-top: 12px;
+            border-top: 1px solid #d9eafd;
+        }
+        .size-label {
+            color: #666;
+        }
+        .size-value {
+            color: #333;
+            font-weight: 600;
+        }
+        .ratio-green {
+            color: #67c23a;
+        }
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 10px;
+        }
+        .btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .btn-primary {
+            background-color: #409eff;
+            color: white;
+        }
+        .btn-primary:hover {
+            background-color: #66b1ff;
+        }
+        .preview-area {
+            width: 100%;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #fafafa url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill-opacity="0.1"><rect width="10" height="10"/><rect x="10" y="10" width="10" height="10"/></svg>');
+            border-radius: 8px;
+            margin-bottom: 20px;
+            padding: 20px;
+        }
+        #previewImage {
+            max-width: 100%;
+            max-height: 700px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .empty-tip {
+            color: #999;
+            font-size: 16px;
+        }
+        .hint {
+            margin-top: 20px;
+            font-size: 13px;
+            color: #999;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="nav">
+        <a href="/">← 返回首页</a>
+    </div>
+    <div class="container">
+        <div class="left-panel">
+            <h1>🗜️ 图片压缩工具</h1>
+            <label for="imageUpload">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📷</div>
+                    <div class="upload-text">点击或拖拽图片到这里上传</div>
+                    <div class="upload-tip">支持JPG/PNG/WebP格式</div>
+                </div>
+            </label>
+            <input type="file" id="imageUpload" accept="image/*" hidden>
+
+            <div class="param-item">
+                <label>压缩质量 (%)</label>
+                <div class="param-row">
+                    <input type="range" id="quality" min="10" max="100" value="80" disabled>
+                    <span class="param-value" id="qualityValue">80</span>
+                </div>
+            </div>
+
+            <div class="size-info" id="sizeInfo" style="display: none;">
+                <div class="size-row">
+                    <span class="size-label">原图大小:</span>
+                    <span class="size-value" id="originalSize">-</span>
+                </div>
+                <div class="size-row">
+                    <span class="size-label">压缩后大小:</span>
+                    <span class="size-value" id="compressedSize">-</span>
+                </div>
+                <div class="size-row">
+                    <span class="size-label">压缩率:</span>
+                    <span class="size-value ratio-green" id="compressRatio">-</span>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-primary" id="exportBtn" disabled>下载压缩图</button>
+            </div>
+
+            <div class="hint">
+                💡 说明：<br>
+                1. 滑动质量滑块实时预览压缩效果和大小<br>
+                2. 质量70-85之间视觉损失极小，体积可减少50%以上<br>
+                3. 所有处理都在本地完成，不会上传图片
+            </div>
+        </div>
+        <div class="right-panel">
+            <div class="preview-area">
+                <div class="empty-tip" id="emptyTip">请先上传图片开始压缩</div>
+                <img id="previewImage" style="display: none;">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const imageUpload = document.getElementById('imageUpload');
+        const uploadArea = document.getElementById('uploadArea');
+        const previewImage = document.getElementById('previewImage');
+        const emptyTip = document.getElementById('emptyTip');
+        const exportBtn = document.getElementById('exportBtn');
+        const quality = document.getElementById('quality');
+        const qualityValue = document.getElementById('qualityValue');
+        const sizeInfo = document.getElementById('sizeInfo');
+        const originalSizeEl = document.getElementById('originalSize');
+        const compressedSizeEl = document.getElementById('compressedSize');
+        const compressRatioEl = document.getElementById('compressRatio');
+
+        let originalFile = null;
+        let originalFileSize = 0;
+
+        // 上传图片
+        imageUpload.addEventListener('change', loadImage);
+        
+        // 拖拽上传
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.style.borderColor = '#66b1ff';
+            uploadArea.style.backgroundColor = '#f0f9ff';
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.style.borderColor = '#409eff';
+            uploadArea.style.backgroundColor = 'transparent';
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.style.borderColor = '#409eff';
+            uploadArea.style.backgroundColor = 'transparent';
+            if (e.dataTransfer.files[0] && e.dataTransfer.files[0].type.startsWith('image/')) {
+                imageUpload.files = e.dataTransfer.files;
+                loadImage();
+            }
+        });
+
+        function loadImage() {
+            const file = imageUpload.files[0];
+            if (!file) return;
+            
+            originalFile = file;
+            originalFileSize = file.size;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                previewImage.src = e.target.result;
+                previewImage.style.display = 'block';
+                emptyTip.style.display = 'none';
+                
+                // 启用控件
+                quality.disabled = false;
+                exportBtn.disabled = false;
+                sizeInfo.style.display = 'block';
+                
+                // 显示原图大小
+                originalSizeEl.textContent = formatSize(originalFileSize);
+                
+                // 初始压缩
+                compressPreview();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // 实时压缩预览
+        function compressPreview() {
+            if (!originalFile) return;
+            
+            const q = parseInt(quality.value) / 100;
+            qualityValue.textContent = quality.value;
+            
+            const img = new Image();
+            img.onload = function() {
+                // 压缩
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                canvas.width = img.width;
+                canvas.height = img.height;
+                
+                // 处理透明PNG
+                if (originalFile.type === 'image/png') {
+                    ctx.drawImage(img, 0, 0);
+                    const dataUrl = canvas.toDataURL('image/png', q);
+                    previewImage.src = dataUrl;
+                    const compressedSize = Math.round(dataUrl.length * 0.75);
+                    updateSizeInfo(compressedSize);
+                } else {
+                    ctx.drawImage(img, 0, 0);
+                    const dataUrl = canvas.toDataURL('image/jpeg', q);
+                    previewImage.src = dataUrl;
+                    const compressedSize = Math.round(dataUrl.length * 0.75);
+                    updateSizeInfo(compressedSize);
+                }
+            };
+            img.src = URL.createObjectURL(originalFile);
+        }
+
+        // 更新大小信息
+        function updateSizeInfo(compressedSize) {
+            compressedSizeEl.textContent = formatSize(compressedSize);
+            const ratio = Math.round((1 - compressedSize / originalFileSize) * 100);
+            compressRatioEl.textContent = `${ratio}%`;
+        }
+
+        // 格式化大小
+        function formatSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+
+        // 质量变化实时压缩
+        quality.addEventListener('input', compressPreview);
+
+        // 导出
+        exportBtn.addEventListener('click', () => {
+            if (!originalFile) return;
+            
+            const link = document.createElement('a');
+            const name = originalFile.name.replace(/\.[^\.]+$/, '');
+            link.download = `${name}_compressed.jpg`;
+            link.href = previewImage.src;
+            link.click();
+        });
+    </script>
+</body>
+</html>

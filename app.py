@@ -8,9 +8,12 @@ app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = 100 * 1024 * 1024
 # 支持的图片格式
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'bmp', 'webp'}
-# 输出目录（和代码同级的compressed_output文件夹）
-OUTPUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'compressed_output')
-os.makedirs(OUTPUT_DIR, exist_ok=True)
+# 输出目录
+BASE_OUTPUT_DIR = os.path.dirname(os.path.abspath(__file__))
+COMPRESS_OUTPUT_DIR = os.path.join(BASE_OUTPUT_DIR, 'compressed_output')
+PIXEL_OUTPUT_DIR = os.path.join(BASE_OUTPUT_DIR, 'pixel_output')
+os.makedirs(COMPRESS_OUTPUT_DIR, exist_ok=True)
+os.makedirs(PIXEL_OUTPUT_DIR, exist_ok=True)
 
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
@@ -39,48 +42,46 @@ def compress_image(file, quality, max_dimension, output_path):
         'ratio': round((1 - compressed_size/original_size)*100, 1)
     }
 
-@app.route('/', methods=['GET', 'POST'])
+def generate_pixel_art(file, pixel_size, color_count, output_path):
+    """生成像素风格图片"""
+    img = Image.open(file)
+    original_width, original_height = img.size
+    # 处理透明通道
+    if img.mode in ('RGBA', 'P'):
+        img = img.convert('RGB')
+    # 第一步：缩小到像素尺寸
+    small_width = original_width // pixel_size
+    small_height = original_height // pixel_size
+    small_img = img.resize((small_width, small_height), Image.Resampling.NEAREST)
+    # 第二步：减少颜色数量
+    small_img = small_img.convert('P', palette=Image.Palette.ADAPTIVE, colors=color_count)
+    small_img = small_img.convert('RGB')
+    # 第三步：放大回原尺寸
+    pixel_img = small_img.resize((original_width, original_height), Image.Resampling.NEAREST)
+    # 保存
+    pixel_img.save(output_path, 'JPEG', quality=95)
+    return os.path.basename(output_path)
+
+@app.route('/')
 def index():
-    if request.method == 'POST':
-        # 获取参数
-        quality = int(request.form.get('quality', 80))
-        max_size = int(request.form.get('max_size', 0))
-        files = request.files.getlist('images')
-        
-        if not files or files[0].filename == '':
-            return render_template('index.html', error='请选择要压缩的图片')
-        
-        # 过滤有效图片
-        valid_files = [f for f in files if allowed_file(f.filename)]
-        if not valid_files:
-            return render_template('index.html', error='不支持的文件格式')
-        
-        # 压缩所有图片并保存到本地
-        result = []
-        for file in valid_files:
-            # 生成安全的文件名，保留原中文名
-            name, ext = os.path.splitext(file.filename)
-            output_filename = f"{name}_compressed.jpg"
-            output_path = os.path.join(OUTPUT_DIR, output_filename)
-            # 如果文件名重复，加随机后缀避免覆盖
-            if os.path.exists(output_path):
-                output_filename = f"{name}_compressed_{uuid.uuid4().hex[:6]}.jpg"
-                output_path = os.path.join(OUTPUT_DIR, output_filename)
-            # 执行压缩
-            info = compress_image(file, quality, max_size, output_path)
-            result.append(info)
-        
-        return render_template('index.html', 
-                             success=True, 
-                             output_dir=OUTPUT_DIR,
-                             count=len(result),
-                             results=result)
-    
     return render_template('index.html')
 
+@app.route('/compress')
+def compress():
+    return render_template('compress.html')
+
+@app.route('/pixel-art')
+def pixel_art():
+    return render_template('pixel_art.html')
+
+@app.route('/editor')
+def editor():
+    return render_template('editor.html')
+
 if __name__ == '__main__':
-    print("Flask图片压缩工具启动成功!")
-    print(f"压缩后的图片会保存到: {OUTPUT_DIR}")
+    print("🔥 图片工具盒启动成功!")
+    print(f"压缩图片保存目录: {COMPRESS_OUTPUT_DIR}")
+    print(f"像素图保存目录: {PIXEL_OUTPUT_DIR}")
     print("请在浏览器访问: http://127.0.0.1:8080")
     print("按Ctrl+C停止服务")
     app.run(debug=False, host='0.0.0.0', port=8080)

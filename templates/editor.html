@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>实时图片编辑器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        body {
+            background-color: #f5f7fa;
+            padding: 20px;
+        }
+        .nav {
+            margin-bottom: 20px;
+        }
+        .nav a {
+            color: #409eff;
+            text-decoration: none;
+            font-size: 14px;
+        }
+        .nav a:hover {
+            text-decoration: underline;
+        }
+        .container {
+            display: grid;
+            grid-template-columns: 400px 1fr;
+            gap: 30px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .left-panel {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            padding: 30px;
+            height: fit-content;
+        }
+        .right-panel {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            padding: 30px;
+            min-height: 600px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h1 {
+            color: #333;
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+        .upload-area {
+            border: 2px dashed #67c23a;
+            border-radius: 8px;
+            padding: 40px 20px;
+            text-align: center;
+            margin-bottom: 30px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        .upload-area:hover {
+            border-color: #52a849;
+            background-color: #f0f9eb;
+        }
+        .upload-area input {
+            display: none;
+        }
+        .upload-icon {
+            font-size: 48px;
+            color: #67c23a;
+            margin-bottom: 15px;
+        }
+        .upload-text {
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 8px;
+        }
+        .upload-tip {
+            font-size: 14px;
+            color: #999;
+        }
+        .param-item {
+            margin-bottom: 25px;
+        }
+        label {
+            display: block;
+            font-size: 14px;
+            color: #333;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        .param-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        input[type="range"] {
+            flex: 1;
+            height: 6px;
+            border-radius: 3px;
+            background: #e6e6e6;
+            outline: none;
+        }
+        .param-value {
+            width: 50px;
+            text-align: right;
+            font-size: 14px;
+            color: #67c23a;
+            font-weight: 600;
+        }
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+        .btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .btn-primary {
+            background-color: #67c23a;
+            color: white;
+        }
+        .btn-primary:hover {
+            background-color: #52a849;
+        }
+        .btn-secondary {
+            background-color: #f0f0f0;
+            color: #333;
+        }
+        .btn-secondary:hover {
+            background-color: #e0e0e0;
+        }
+        .preview-area {
+            width: 100%;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #fafafa url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill-opacity="0.1"><rect width="10" height="10"/><rect x="10" y="10" width="10" height="10"/></svg>');
+            border-radius: 8px;
+            margin-bottom: 20px;
+            padding: 20px;
+        }
+        #previewCanvas {
+            max-width: 100%;
+            max-height: 700px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .empty-tip {
+            color: #999;
+            font-size: 16px;
+        }
+        .info {
+            font-size: 14px;
+            color: #666;
+            text-align: center;
+        }
+        .hint {
+            margin-top: 20px;
+            font-size: 13px;
+            color: #999;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="nav">
+        <a href="/">← 返回首页</a>
+    </div>
+    <div class="container">
+        <div class="left-panel">
+            <h1>✏️ 实时图片编辑器</h1>
+            <label for="imageUpload">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📷</div>
+                    <div class="upload-text">点击或拖拽图片到这里上传</div>
+                    <div class="upload-tip">支持JPG/PNG/WebP格式</div>
+                </div>
+            </label>
+            <input type="file" id="imageUpload" accept="image/*" hidden>
+
+            <div class="param-item">
+                <label>像素块大小 (px，0为不启用)</label>
+                <div class="param-row">
+                    <input type="range" id="pixelSize" min="0" max="64" value="0">
+                    <span class="param-value" id="pixelSizeValue">0</span>
+                </div>
+            </div>
+
+            <div class="param-item">
+                <label>亮度 (%)</label>
+                <div class="param-row">
+                    <input type="range" id="brightness" min="0" max="200" value="100">
+                    <span class="param-value" id="brightnessValue">100</span>
+                </div>
+            </div>
+
+            <div class="param-item">
+                <label>对比度 (%)</label>
+                <div class="param-row">
+                    <input type="range" id="contrast" min="0" max="200" value="100">
+                    <span class="param-value" id="contrastValue">100</span>
+                </div>
+            </div>
+
+            <div class="param-item">
+                <label>导出质量 (%)</label>
+                <div class="param-row">
+                    <input type="range" id="quality" min="10" max="100" value="85">
+                    <span class="param-value" id="qualityValue">85</span>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-secondary" id="resetBtn">重置参数</button>
+                <button class="btn btn-primary" id="exportBtn" disabled>导出图片</button>
+            </div>
+
+            <div class="hint">
+                💡 说明：<br>
+                1. 所有调整实时生效，无需等待后端处理<br>
+                2. 像素块设为0则关闭像素化效果<br>
+                3. 导出图片直接下载到本地，不会上传到服务器
+            </div>
+        </div>
+        <div class="right-panel">
+            <div class="preview-area">
+                <div class="empty-tip" id="emptyTip">请先上传图片开始编辑</div>
+                <canvas id="previewCanvas" style="display: none;"></canvas>
+            </div>
+            <div class="info" id="imageInfo" style="display: none;"></div>
+        </div>
+    </div>
+
+    <script>
+        const imageUpload = document.getElementById('imageUpload');
+        const uploadArea = document.getElementById('uploadArea');
+        const previewCanvas = document.getElementById('previewCanvas');
+        const emptyTip = document.getElementById('emptyTip');
+        const imageInfo = document.getElementById('imageInfo');
+        const exportBtn = document.getElementById('exportBtn');
+        const resetBtn = document.getElementById('resetBtn');
+
+        // 参数元素
+        const pixelSize = document.getElementById('pixelSize');
+        const pixelSizeValue = document.getElementById('pixelSizeValue');
+        const brightness = document.getElementById('brightness');
+        const brightnessValue = document.getElementById('brightnessValue');
+        const contrast = document.getElementById('contrast');
+        const contrastValue = document.getElementById('contrastValue');
+        const quality = document.getElementById('quality');
+        const qualityValue = document.getElementById('qualityValue');
+
+        let originalImage = null;
+        let ctx = previewCanvas.getContext('2d');
+
+        // 上传图片
+        imageUpload.addEventListener('change', loadImage);
+        
+        // 拖拽上传
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.style.borderColor = '#52a849';
+            uploadArea.style.backgroundColor = '#f0f9eb';
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.style.borderColor = '#67c23a';
+            uploadArea.style.backgroundColor = 'transparent';
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.style.borderColor = '#67c23a';
+            uploadArea.style.backgroundColor = 'transparent';
+            if (e.dataTransfer.files[0] && e.dataTransfer.files[0].type.startsWith('image/')) {
+                imageUpload.files = e.dataTransfer.files;
+                loadImage();
+            }
+        });
+
+        function loadImage() {
+            const file = imageUpload.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                originalImage = new Image();
+                originalImage.onload = function() {
+                    // 调整画布大小
+                    const maxWidth = 1000;
+                    const maxHeight = 700;
+                    let width = originalImage.width;
+                    let height = originalImage.height;
+                    
+                    if (width > maxWidth) {
+                        height = (maxWidth / width) * height;
+                        width = maxWidth;
+                    }
+                    if (height > maxHeight) {
+                        width = (maxHeight / height) * width;
+                        height = maxHeight;
+                    }
+                    
+                    previewCanvas.width = width;
+                    previewCanvas.height = height;
+                    
+                    // 显示画布，隐藏提示
+                    emptyTip.style.display = 'none';
+                    previewCanvas.style.display = 'block';
+                    exportBtn.disabled = false;
+                    imageInfo.style.display = 'block';
+                    imageInfo.textContent = `原图尺寸: ${originalImage.width} × ${originalImage.height} px`;
+                    
+                    // 渲染图片
+                    renderImage();
+                };
+                originalImage.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // 实时渲染
+        function renderImage() {
+            if (!originalImage) return;
+            
+            const size = parseInt(pixelSize.value);
+            const bright = parseInt(brightness.value) / 100;
+            const cont = parseInt(contrast.value) / 100;
+            const width = previewCanvas.width;
+            const height = previewCanvas.height;
+            
+            // 清空画布
+            ctx.clearRect(0, 0, width, height);
+            
+            // 应用滤镜
+            ctx.filter = `brightness(${bright}) contrast(${cont})`;
+            
+            if (size === 0) {
+                // 不像素化，直接绘制
+                ctx.drawImage(originalImage, 0, 0, width, height);
+            } else {
+                // 像素化处理
+                const smallWidth = Math.floor(width / size);
+                const smallHeight = Math.floor(height / size);
+                
+                // 缩小
+                ctx.drawImage(originalImage, 0, 0, smallWidth, smallHeight);
+                // 关闭平滑
+                ctx.imageSmoothingEnabled = false;
+                // 放大
+                ctx.drawImage(previewCanvas, 0, 0, smallWidth, smallHeight, 0, 0, width, height);
+                // 恢复平滑
+                ctx.imageSmoothingEnabled = true;
+            }
+            
+            // 清除滤镜
+            ctx.filter = 'none';
+        }
+
+        // 参数变化实时渲染
+        pixelSize.addEventListener('input', () => {
+            pixelSizeValue.textContent = pixelSize.value;
+            renderImage();
+        });
+        brightness.addEventListener('input', () => {
+            brightnessValue.textContent = brightness.value;
+            renderImage();
+        });
+        contrast.addEventListener('input', () => {
+            contrastValue.textContent = contrast.value;
+            renderImage();
+        });
+        quality.addEventListener('input', () => {
+            qualityValue.textContent = quality.value;
+        });
+
+        // 重置参数
+        resetBtn.addEventListener('click', () => {
+            pixelSize.value = 0;
+            pixelSizeValue.textContent = '0';
+            brightness.value = 100;
+            brightnessValue.textContent = '100';
+            contrast.value = 100;
+            contrastValue.textContent = '100';
+            quality.value = 85;
+            qualityValue.textContent = '85';
+            renderImage();
+        });
+
+        // 导出图片
+        exportBtn.addEventListener('click', () => {
+            if (!originalImage) return;
+            
+            // 创建临时画布导出原图尺寸
+            const exportCanvas = document.createElement('canvas');
+            const exportCtx = exportCanvas.getContext('2d');
+            const size = parseInt(pixelSize.value);
+            const bright = parseInt(brightness.value) / 100;
+            const cont = parseInt(contrast.value) / 100;
+            const width = originalImage.width;
+            const height = originalImage.height;
+            
+            exportCanvas.width = width;
+            exportCanvas.height = height;
+            
+            // 应用滤镜
+            exportCtx.filter = `brightness(${bright}) contrast(${cont})`;
+            
+            if (size === 0) {
+                exportCtx.drawImage(originalImage, 0, 0, width, height);
+            } else {
+                const smallWidth = Math.floor(width / size);
+                const smallHeight = Math.floor(height / size);
+                exportCtx.drawImage(originalImage, 0, 0, smallWidth, smallHeight);
+                exportCtx.imageSmoothingEnabled = false;
+                exportCtx.drawImage(exportCanvas, 0, 0, smallWidth, smallHeight, 0, 0, width, height);
+                exportCtx.imageSmoothingEnabled = true;
+            }
+            
+            // 下载
+            const link = document.createElement('a');
+            const q = parseInt(quality.value) / 100;
+            link.download = `edited_${Date.now()}.jpg`;
+            link.href = exportCanvas.toDataURL('image/jpeg', q);
+            link.click();
+        });
+    </script>
+</body>
+</html>
